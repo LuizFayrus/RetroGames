@@ -1,7 +1,25 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import useAutenticacao from '../hooks/useAutenticacao.js'
+import { obterMensagemErro } from '../api/erros.js'
+import { MensagemErro } from './MensagensEstado.jsx'
 import '../App.css'
 
 function Layout() {
+  const { usuario, estaAutenticado, ehAdministrador, sair } = useAutenticacao()
+  const navegar = useNavigate()
+  const [erroSair, setErroSair] = useState('')
+
+  async function encerrarSessao() {
+    setErroSair('')
+    try {
+      await sair()
+      navegar('/')
+    } catch (erro) {
+      setErroSair(obterMensagemErro(erro))
+    }
+  }
+
   return (
     <div className="d-flex min-vh-100 flex-column">
       <header>
@@ -33,12 +51,50 @@ function Layout() {
                   </NavLink>
                 </li>
               </ul>
+              <ul className="navbar-nav align-items-md-center gap-md-2">
+                {estaAutenticado ? (
+                  <>
+                    {ehAdministrador && (
+                      <li className="nav-item dropdown">
+                        <button
+                          className="nav-link dropdown-toggle btn btn-link"
+                          data-bs-toggle="dropdown"
+                          type="button"
+                        >
+                          Administração
+                        </button>
+                        <ul className="dropdown-menu dropdown-menu-end">
+                          <li>
+                            <Link className="dropdown-item" to="/admin/jogos">Jogos</Link>
+                          </li>
+                          <li>
+                            <Link className="dropdown-item" to="/admin/plataformas">Plataformas</Link>
+                          </li>
+                        </ul>
+                      </li>
+                    )}
+                    <li className="nav-item">
+                      <span className="navbar-text">Olá, {usuario?.nome}</span>
+                    </li>
+                    <li className="nav-item">
+                      <button className="btn btn-outline-light btn-sm" onClick={encerrarSessao} type="button">
+                        Sair
+                      </button>
+                    </li>
+                  </>
+                ) : (
+                  <li className="nav-item">
+                    <NavLink className="nav-link" to="/login">Entrar</NavLink>
+                  </li>
+                )}
+              </ul>
             </div>
           </div>
         </nav>
       </header>
 
       <main className="container flex-grow-1 py-4">
+        {erroSair && <MensagemErro mensagem={erroSair} />}
         <Outlet />
       </main>
 
