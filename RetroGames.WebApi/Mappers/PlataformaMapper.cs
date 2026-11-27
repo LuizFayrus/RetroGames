@@ -10,9 +10,7 @@ public static class PlataformaMapper
         return new ListarPlataformaResponseApiModel
         {
             Id = plataforma.Id,
-            Nome = plataforma.Nome,
-            Fabricante = plataforma.Fabricante,
-            AnoLancamento = plataforma.AnoLancamento
+            Nome = plataforma.Nome
         };
     }
 

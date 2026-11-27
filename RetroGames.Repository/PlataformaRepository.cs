@@ -11,17 +11,15 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     {
         var plataformas = new List<Plataforma>();
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "SELECT id, nm_plataforma, ds_fabricante, nr_ano_lancamento FROM tb_plataforma ORDER BY nm_plataforma;");
+        using var comando = CriarComando(conexao, "SELECT co_seq_plataforma, no_plataforma FROM tb_plataforma ORDER BY no_plataforma;");
         
         using var leitor = await comando.ExecuteReaderAsync();
         while (await leitor.ReadAsync())
         {
             plataformas.Add(new Plataforma
             {
-                Id = leitor.GetInt32("id"),
-                Nome = leitor.GetString("nm_plataforma"),
-                Fabricante = leitor.IsDBNull(leitor.GetOrdinal("ds_fabricante")) ? null : leitor.GetString("ds_fabricante"),
-                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nr_ano_lancamento")) ? null : leitor.GetInt32("nr_ano_lancamento")
+                Id = leitor.GetInt32("co_seq_plataforma"),
+                Nome = leitor.GetString("no_plataforma")
             });
         }
         return plataformas;
@@ -30,7 +28,7 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task<Plataforma?> BuscarPorIdAsync(int id)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "SELECT id, nm_plataforma, ds_fabricante, nr_ano_lancamento FROM tb_plataforma WHERE id = @id;");
+        using var comando = CriarComando(conexao, "SELECT co_seq_plataforma, no_plataforma FROM tb_plataforma WHERE co_seq_plataforma = @id;");
         AdicionarParametro(comando, "@id", id);
 
         using var leitor = await comando.ExecuteReaderAsync();
@@ -38,10 +36,8 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
         {
             return new Plataforma
             {
-                Id = leitor.GetInt32("id"),
-                Nome = leitor.GetString("nm_plataforma"),
-                Fabricante = leitor.IsDBNull(leitor.GetOrdinal("ds_fabricante")) ? null : leitor.GetString("ds_fabricante"),
-                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nr_ano_lancamento")) ? null : leitor.GetInt32("nr_ano_lancamento")
+                Id = leitor.GetInt32("co_seq_plataforma"),
+                Nome = leitor.GetString("no_plataforma")
             };
         }
         return null;
@@ -50,10 +46,10 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task<bool> ExisteComNomeAsync(string nome, int? idIgnorar = null)
     {
         using var conexao = await AbrirConexaoAsync();
-        var sql = "SELECT COUNT(1) FROM tb_plataforma WHERE nm_plataforma = @nome";
+        var sql = "SELECT COUNT(1) FROM tb_plataforma WHERE no_plataforma = @nome";
         if (idIgnorar.HasValue)
         {
-            sql += " AND id <> @idIgnorar";
+            sql += " AND co_seq_plataforma <> @idIgnorar";
         }
 
         using var comando = CriarComando(conexao, sql);
@@ -70,7 +66,7 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task<bool> PossuiJogosAsync(int id)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "SELECT COUNT(1) FROM tb_jogo WHERE plataforma_id = @id;");
+        using var comando = CriarComando(conexao, "SELECT COUNT(1) FROM tb_jogo WHERE co_plataforma = @id;");
         AdicionarParametro(comando, "@id", id);
 
         var resultado = await comando.ExecuteScalarAsync();
@@ -80,11 +76,9 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task<int> InserirAsync(Plataforma plataforma)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "INSERT INTO tb_plataforma (nm_plataforma, ds_fabricante, nr_ano_lancamento) VALUES (@nome, @fabricante, @ano); SELECT LAST_INSERT_ID();");
+        using var comando = CriarComando(conexao, "INSERT INTO tb_plataforma (no_plataforma) VALUES (@nome); SELECT LAST_INSERT_ID();");
         
         AdicionarParametro(comando, "@nome", plataforma.Nome);
-        AdicionarParametro(comando, "@fabricante", plataforma.Fabricante);
-        AdicionarParametro(comando, "@ano", plataforma.AnoLancamento);
 
         var idGerado = await comando.ExecuteScalarAsync();
         return Convert.ToInt32(idGerado);
@@ -93,12 +87,10 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task AlterarAsync(Plataforma plataforma)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "UPDATE tb_plataforma SET nm_plataforma = @nome, ds_fabricante = @fabricante, nr_ano_lancamento = @ano WHERE id = @id;");
+        using var comando = CriarComando(conexao, "UPDATE tb_plataforma SET no_plataforma = @nome WHERE co_seq_plataforma = @id;");
         
         AdicionarParametro(comando, "@id", plataforma.Id);
         AdicionarParametro(comando, "@nome", plataforma.Nome);
-        AdicionarParametro(comando, "@fabricante", plataforma.Fabricante);
-        AdicionarParametro(comando, "@ano", plataforma.AnoLancamento);
 
         await ExecutarGravacaoAsync(comando);
     }
@@ -106,7 +98,7 @@ public class PlataformaRepository : RepositoryBase, IPlataformaRepository
     public async Task ExcluirAsync(int id)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "DELETE FROM tb_plataforma WHERE id = @id;");
+        using var comando = CriarComando(conexao, "DELETE FROM tb_plataforma WHERE co_seq_plataforma = @id;");
         AdicionarParametro(comando, "@id", id);
 
         await ExecutarGravacaoAsync(comando);
