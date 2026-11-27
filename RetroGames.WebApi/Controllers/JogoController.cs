@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RetroGames.Services;
 using RetroGames.WebApi.ApiModels;
+using RetroGames.WebApi.Configuration;
 using RetroGames.WebApi.Mappers;
 
 namespace RetroGames.WebApi.Controllers;
@@ -16,6 +18,7 @@ public class JogoController : ControllerBase
         _jogoService = jogoService;
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<RetroGamesResponseApiModel<PaginaResponseApiModel<ListarJogoResponseApiModel>>>> Listar(
         [FromQuery] ListarJogoRequestApiModel request)
@@ -23,7 +26,8 @@ public class JogoController : ControllerBase
         var jogos = await _jogoService.ListarAsync(
             generoId: request.IdGenero,
             plataformaId: request.IdPlataforma,
-            nome: request.Busca);
+            nome: request.Busca,
+            incluirInativos: request.IncluirInativos);
 
         var pagina = jogos.ParaPagina(request.Pagina, request.TamanhoPagina);
 
@@ -36,6 +40,7 @@ public class JogoController : ControllerBase
         return Ok(response);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<RetroGamesResponseApiModel<ListarPorIdJogoResponseApiModel>>> ListarPorId(int id)
     {
@@ -50,6 +55,7 @@ public class JogoController : ControllerBase
         return Ok(response);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpPost]
     public async Task<ActionResult<RetroGamesResponseApiModel<ListarPorIdJogoResponseApiModel>>> Inserir(
         InserirJogoRequestApiModel request)
@@ -64,6 +70,7 @@ public class JogoController : ControllerBase
         return CreatedAtAction(nameof(ListarPorId), new { id = criado.Jogo.Id }, resposta);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<RetroGamesResponseApiModel<ListarPorIdJogoResponseApiModel>>> Alterar(
         int id,
@@ -79,6 +86,7 @@ public class JogoController : ControllerBase
         return Ok(resposta);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<RetroGamesResponseApiModel<object>>> Excluir(int id)
     {

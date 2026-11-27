@@ -1,5 +1,11 @@
 using DotNetEnv;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using RetroGames.Model.Constantes;
+using RetroGames.Model.Model;
+using RetroGames.Services;
 using Microsoft.AspNetCore.Mvc;
 using RetroGames.WebApi.ApiModels;
 using RetroGames.WebApi.Configuration;
@@ -18,6 +24,44 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddRepositorios(connectionString);
 builder.Services.AddServicosDeNegocio();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "retrogames.sessao";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromHours(2);
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return contexto.Response.WriteAsJsonAsync(new RetroGamesResponseApiModel<object>
+            {
+                ResponseCode = ResponseCodes.NAO_AUTENTICADO,
+                ErrorMessage = ResponseCodes.MENSAGEM_NAO_AUTENTICADO
+            });
+        };
+        options.Events.OnRedirectToAccessDenied = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return contexto.Response.WriteAsJsonAsync(new RetroGamesResponseApiModel<object>
+            {
+                ResponseCode = ResponseCodes.ACESSO_NEGADO,
+                ErrorMessage = ResponseCodes.MENSAGEM_ACESSO_NEGADO
+            });
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PoliticasAutorizacao.Administrador, politica =>
+        politica.RequireRole(PerfilNomes.Administrador));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -67,14 +111,25 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+await using (var escopo = app.Services.CreateAsyncScope())
+{
+    var usuarioService = escopo.ServiceProvider.GetRequiredService<IUsuarioService>();
+    await usuarioService.GarantirAdministradorInicialAsync(
+        builder.Configuration["AdminInicial:Email"],
+        builder.Configuration["AdminInicial:Senha"]);
+}
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "RetroGames API v1");
     });
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

@@ -45,7 +45,4 @@ INSERT INTO tb_jogo_genero (co_jogo, co_genero) VALUES
 (4, 3),
 (5, 3);
 
--- 7. Inserir Usuários de Teste
-INSERT INTO tb_usuario (co_perfil, no_usuario, ds_email, ds_senha_hash, st_ativo) VALUES
-(1, 'Admin RetroGames', 'admin@retrogames.com', 'hash_senha_admin_123', TRUE),
-(2, 'Cliente Teste', 'cliente@email.com', 'hash_senha_cliente_123', TRUE);
+-- Usuários são criados pela aplicação; senhas não devem ser inseridas como texto ou hash fictício.

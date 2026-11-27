@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RetroGames.Services;
 using RetroGames.WebApi.ApiModels;
+using RetroGames.WebApi.Configuration;
 using RetroGames.WebApi.Mappers;
 
 namespace RetroGames.WebApi.Controllers;
@@ -16,6 +18,7 @@ public class PlataformaController : ControllerBase
         _plataformaService = plataformaService;
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Listar()
     {
@@ -29,6 +32,7 @@ public class PlataformaController : ControllerBase
         return Ok(resposta);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> ListarPorId(int id)
     {
@@ -42,6 +46,7 @@ public class PlataformaController : ControllerBase
         return Ok(resposta);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpPost]
     public async Task<ActionResult<RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>>> Inserir(
         InserirPlataformaRequestApiModel request)
@@ -56,6 +61,7 @@ public class PlataformaController : ControllerBase
         return CreatedAtAction(nameof(ListarPorId), new { id = criada.Id }, resposta);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>>> Alterar(
         int id,
@@ -71,6 +77,7 @@ public class PlataformaController : ControllerBase
         return Ok(resposta);
     }
 
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<RetroGamesResponseApiModel<object>>> Excluir(int id)
     {

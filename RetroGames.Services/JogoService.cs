@@ -7,17 +7,23 @@ namespace RetroGames.Services;
 public class JogoService : IJogoService
 {
     private readonly IRepositorySet _repositorio;
+    private readonly IUsuarioAtualService _usuarioAtual;
 
-    public JogoService(IRepositorySet repositorio)
+    public JogoService(IRepositorySet repositorio, IUsuarioAtualService usuarioAtual)
     {
         _repositorio = repositorio;
+        _usuarioAtual = usuarioAtual;
     }
 
-    public async Task<IEnumerable<JogoDetalheServiceModel>> ListarAsync(int? generoId = null, int? plataformaId = null, string? nome = null)
+    public async Task<IEnumerable<JogoDetalheServiceModel>> ListarAsync(
+        int? generoId = null,
+        int? plataformaId = null,
+        string? nome = null,
+        bool incluirInativos = false)
     {
-        var jogos = (await _repositorio.Jogo.ListarAsync())
-            .Where(j => j.Ativo)
-            .ToList();
+        var jogos = (await _repositorio.Jogo.ListarAsync()).ToList();
+        if (!incluirInativos || !_usuarioAtual.EhAdministrador)
+            jogos = jogos.Where(j => j.Ativo).ToList();
 
         if (plataformaId.HasValue)
             jogos = jogos.Where(j => j.PlataformaId == plataformaId.Value).ToList();
@@ -42,7 +48,7 @@ public class JogoService : IJogoService
     public async Task<JogoDetalheServiceModel> BuscarPorIdAsync(int id)
     {
         var jogo = await _repositorio.Jogo.BuscarPorIdAsync(id);
-        if (jogo is null)
+        if (jogo is null || (!jogo.Ativo && !_usuarioAtual.EhAdministrador))
             throw new BusinessRuleException(BusinessErrors.JOGO_NAO_ENCONTRADO);
 
         var detalhes = await MontarDetalhesAsync([jogo]);
