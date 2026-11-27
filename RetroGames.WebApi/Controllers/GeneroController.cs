@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Mvc;
+using RetroGames.Services;
+using RetroGames.WebApi.ApiModels;
+using RetroGames.WebApi.Mappers;
+
+namespace RetroGames.WebApi.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class GeneroController : ControllerBase
+{
+    private readonly IGeneroService _generoService;
+
+    public GeneroController(IGeneroService generoService)
+    {
+        _generoService = generoService;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<RetroGamesResponseApiModel<List<ListarGeneroResponseApiModel>>>> Listar()
+    {
+        var generos = await _generoService.ListarAsync();
+        var response = new RetroGamesResponseApiModel<List<ListarGeneroResponseApiModel>>
+        {
+            Data = generos.ParaResponse(),
+            ResponseCode = ResponseCodes.SUCESSO
+        };
+        return Ok(response);
+    }
+}
