@@ -44,7 +44,7 @@ public class PlataformaService : IPlataformaService
         }
     }
 
-    public async Task AlterarAsync(Plataforma plataforma)
+    public async Task<Plataforma> AlterarAsync(Plataforma plataforma)
     {
         var existente = await _repositorio.Plataforma.BuscarPorIdAsync(plataforma.Id);
         if (existente is null)
@@ -58,6 +58,7 @@ public class PlataformaService : IPlataformaService
         try
         {
             await _repositorio.Plataforma.AlterarAsync(plataforma);
+            return plataforma;
         }
         catch (RegistroDuplicadoException)
         {

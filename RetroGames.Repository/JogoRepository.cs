@@ -12,29 +12,25 @@ public class JogoRepository : RepositoryBase, IJogoRepository
         var jogos = new List<Jogo>();
         using var conexao = await AbrirConexaoAsync();
         using var comando = CriarComando(conexao, @"
-            SELECT j.id, j.nm_jogo, j.ds_descricao, j.nr_ano_lancamento, j.plataforma_id,
-                   p.nm_plataforma, p.ds_fabricante, p.nr_ano_lancamento as plataforma_ano
-            FROM tb_jogo j
-            INNER JOIN tb_plataforma p ON j.plataforma_id = p.id
-            ORDER BY j.nm_jogo;");
+            SELECT co_seq_jogo, co_plataforma, co_condicao_jogo, no_jogo, ds_jogo, nu_ano_lancamento,
+                   vl_preco, qt_estoque, st_ativo
+            FROM tb_jogo
+            ORDER BY no_jogo;");
         
         using var leitor = await comando.ExecuteReaderAsync();
         while (await leitor.ReadAsync())
         {
             jogos.Add(new Jogo
             {
-                Id = leitor.GetInt32("id"),
-                Nome = leitor.GetString("nm_jogo"),
-                Descricao = leitor.IsDBNull(leitor.GetOrdinal("ds_descricao")) ? null : leitor.GetString("ds_descricao"),
-                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nr_ano_lancamento")) ? null : leitor.GetInt32("nr_ano_lancamento"),
-                PlataformaId = leitor.GetInt32("plataforma_id"),
-                Plataforma = new Plataforma
-                {
-                    Id = leitor.GetInt32("plataforma_id"),
-                    Nome = leitor.GetString("nm_plataforma"),
-                    Fabricante = leitor.IsDBNull(leitor.GetOrdinal("ds_fabricante")) ? null : leitor.GetString("ds_fabricante"),
-                    AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("plataforma_ano")) ? null : leitor.GetInt32("plataforma_ano")
-                }
+                Id = leitor.GetInt32("co_seq_jogo"),
+                Nome = leitor.GetString("no_jogo"),
+                Descricao = leitor.IsDBNull(leitor.GetOrdinal("ds_jogo")) ? null : leitor.GetString("ds_jogo"),
+                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nu_ano_lancamento")) ? null : leitor.GetInt32("nu_ano_lancamento"),
+                PlataformaId = leitor.GetInt32("co_plataforma"),
+                IdCondicaoJogo = leitor.GetInt32("co_condicao_jogo"),
+                Preco = leitor.GetDecimal("vl_preco"),
+                Estoque = leitor.GetInt32("qt_estoque"),
+                Ativo = leitor.GetBoolean("st_ativo")
             });
         }
         return jogos;
@@ -44,11 +40,10 @@ public class JogoRepository : RepositoryBase, IJogoRepository
     {
         using var conexao = await AbrirConexaoAsync();
         using var comando = CriarComando(conexao, @"
-            SELECT j.id, j.nm_jogo, j.ds_descricao, j.nr_ano_lancamento, j.plataforma_id,
-                   p.nm_plataforma, p.ds_fabricante, p.nr_ano_lancamento as plataforma_ano
-            FROM tb_jogo j
-            INNER JOIN tb_plataforma p ON j.plataforma_id = p.id
-            WHERE j.id = @id;");
+            SELECT co_seq_jogo, co_plataforma, co_condicao_jogo, no_jogo, ds_jogo, nu_ano_lancamento,
+                   vl_preco, qt_estoque, st_ativo
+            FROM tb_jogo
+            WHERE co_seq_jogo = @id;");
         AdicionarParametro(comando, "@id", id);
 
         using var leitor = await comando.ExecuteReaderAsync();
@@ -56,18 +51,15 @@ public class JogoRepository : RepositoryBase, IJogoRepository
         {
             return new Jogo
             {
-                Id = leitor.GetInt32("id"),
-                Nome = leitor.GetString("nm_jogo"),
-                Descricao = leitor.IsDBNull(leitor.GetOrdinal("ds_descricao")) ? null : leitor.GetString("ds_descricao"),
-                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nr_ano_lancamento")) ? null : leitor.GetInt32("nr_ano_lancamento"),
-                PlataformaId = leitor.GetInt32("plataforma_id"),
-                Plataforma = new Plataforma
-                {
-                    Id = leitor.GetInt32("plataforma_id"),
-                    Nome = leitor.GetString("nm_plataforma"),
-                    Fabricante = leitor.IsDBNull(leitor.GetOrdinal("ds_fabricante")) ? null : leitor.GetString("ds_fabricante"),
-                    AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("plataforma_ano")) ? null : leitor.GetInt32("plataforma_ano")
-                }
+                Id = leitor.GetInt32("co_seq_jogo"),
+                Nome = leitor.GetString("no_jogo"),
+                Descricao = leitor.IsDBNull(leitor.GetOrdinal("ds_jogo")) ? null : leitor.GetString("ds_jogo"),
+                AnoLancamento = leitor.IsDBNull(leitor.GetOrdinal("nu_ano_lancamento")) ? null : leitor.GetInt32("nu_ano_lancamento"),
+                PlataformaId = leitor.GetInt32("co_plataforma"),
+                IdCondicaoJogo = leitor.GetInt32("co_condicao_jogo"),
+                Preco = leitor.GetDecimal("vl_preco"),
+                Estoque = leitor.GetInt32("qt_estoque"),
+                Ativo = leitor.GetBoolean("st_ativo")
             };
         }
         return null;
@@ -76,10 +68,10 @@ public class JogoRepository : RepositoryBase, IJogoRepository
     public async Task<bool> ExisteComNomeNaPlataformaAsync(string nome, int plataformaId, int? idIgnorar = null)
     {
         using var conexao = await AbrirConexaoAsync();
-        var sql = "SELECT COUNT(1) FROM tb_jogo WHERE nm_jogo = @nome AND plataforma_id = @plataformaId";
+        var sql = "SELECT COUNT(1) FROM tb_jogo WHERE no_jogo = @nome AND co_plataforma = @plataformaId";
         if (idIgnorar.HasValue)
         {
-            sql += " AND id <> @idIgnorar";
+            sql += " AND co_seq_jogo <> @idIgnorar";
         }
 
         using var comando = CriarComando(conexao, sql);
@@ -98,14 +90,20 @@ public class JogoRepository : RepositoryBase, IJogoRepository
     {
         using var conexao = await AbrirConexaoAsync();
         using var comando = CriarComando(conexao, @"
-            INSERT INTO tb_jogo (nm_jogo, ds_descricao, nr_ano_lancamento, plataforma_id) 
-            VALUES (@nome, @descricao, @ano, @plataformaId); 
+            INSERT INTO tb_jogo
+                (co_plataforma, co_condicao_jogo, no_jogo, ds_jogo, nu_ano_lancamento, vl_preco, qt_estoque, st_ativo)
+            VALUES
+                (@plataformaId, @condicaoJogoId, @nome, @descricao, @anoLancamento, @preco, @estoque, @ativo);
             SELECT LAST_INSERT_ID();");
         
         AdicionarParametro(comando, "@nome", jogo.Nome);
         AdicionarParametro(comando, "@descricao", jogo.Descricao);
-        AdicionarParametro(comando, "@ano", jogo.AnoLancamento);
+        AdicionarParametro(comando, "@anoLancamento", jogo.AnoLancamento);
         AdicionarParametro(comando, "@plataformaId", jogo.PlataformaId);
+        AdicionarParametro(comando, "@condicaoJogoId", jogo.IdCondicaoJogo);
+        AdicionarParametro(comando, "@preco", jogo.Preco);
+        AdicionarParametro(comando, "@estoque", jogo.Estoque);
+        AdicionarParametro(comando, "@ativo", jogo.Ativo);
 
         var idGerado = await comando.ExecuteScalarAsync();
         return Convert.ToInt32(idGerado);
@@ -116,22 +114,33 @@ public class JogoRepository : RepositoryBase, IJogoRepository
         using var conexao = await AbrirConexaoAsync();
         using var comando = CriarComando(conexao, @"
             UPDATE tb_jogo 
-            SET nm_jogo = @nome, ds_descricao = @descricao, nr_ano_lancamento = @ano, plataforma_id = @plataformaId 
-            WHERE id = @id;");
+            SET co_plataforma = @plataformaId,
+                co_condicao_jogo = @condicaoJogoId,
+                no_jogo = @nome,
+                ds_jogo = @descricao,
+                nu_ano_lancamento = @anoLancamento,
+                vl_preco = @preco,
+                qt_estoque = @estoque,
+                st_ativo = @ativo
+            WHERE co_seq_jogo = @id;");
         
         AdicionarParametro(comando, "@id", jogo.Id);
         AdicionarParametro(comando, "@nome", jogo.Nome);
         AdicionarParametro(comando, "@descricao", jogo.Descricao);
-        AdicionarParametro(comando, "@ano", jogo.AnoLancamento);
+        AdicionarParametro(comando, "@anoLancamento", jogo.AnoLancamento);
         AdicionarParametro(comando, "@plataformaId", jogo.PlataformaId);
+        AdicionarParametro(comando, "@condicaoJogoId", jogo.IdCondicaoJogo);
+        AdicionarParametro(comando, "@preco", jogo.Preco);
+        AdicionarParametro(comando, "@estoque", jogo.Estoque);
+        AdicionarParametro(comando, "@ativo", jogo.Ativo);
 
         await ExecutarGravacaoAsync(comando);
     }
 
-    public async Task ExcluirAsync(int id)
+    public async Task DesativarAsync(int id)
     {
         using var conexao = await AbrirConexaoAsync();
-        using var comando = CriarComando(conexao, "DELETE FROM tb_jogo WHERE id = @id;");
+        using var comando = CriarComando(conexao, "UPDATE tb_jogo SET st_ativo = FALSE WHERE co_seq_jogo = @id;");
         AdicionarParametro(comando, "@id", id);
 
         await ExecutarGravacaoAsync(comando);

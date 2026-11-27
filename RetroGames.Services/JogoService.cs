@@ -15,7 +15,9 @@ public class JogoService : IJogoService
 
     public async Task<IEnumerable<JogoDetalheServiceModel>> ListarAsync(int? generoId = null, int? plataformaId = null, string? nome = null)
     {
-        var jogos = (await _repositorio.Jogo.ListarAsync()).ToList();
+        var jogos = (await _repositorio.Jogo.ListarAsync())
+            .Where(j => j.Ativo)
+            .ToList();
 
         if (plataformaId.HasValue)
             jogos = jogos.Where(j => j.PlataformaId == plataformaId.Value).ToList();
@@ -50,11 +52,18 @@ public class JogoService : IJogoService
     public async Task<JogoDetalheServiceModel> InserirAsync(Jogo jogo, IEnumerable<int> idsGeneros)
     {
         var listaGeneros = idsGeneros.Distinct().ToList();
-        await ValidarReferenciasAsync(jogo.PlataformaId, listaGeneros);
-
         jogo.Nome = jogo.Nome.Trim();
+        await ValidarReferenciasAsync(jogo, listaGeneros);
 
-        using (var transacao = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        var transactionOptions = new TransactionOptions
+        {
+            IsolationLevel = IsolationLevel.ReadCommitted,
+            Timeout = TransactionManager.DefaultTimeout,
+        };
+        using (var transacao = new TransactionScope(
+                   TransactionScopeOption.Required,
+                   transactionOptions,
+                   TransactionScopeAsyncFlowOption.Enabled))
         {
             jogo.Id = await _repositorio.Jogo.InserirAsync(jogo);
             await _repositorio.JogoGenero.InserirAsync(jogo.Id, listaGeneros);
@@ -64,24 +73,33 @@ public class JogoService : IJogoService
         return await BuscarPorIdAsync(jogo.Id);
     }
 
-    public async Task AlterarAsync(Jogo jogo, IEnumerable<int> idsGeneros)
+    public async Task<JogoDetalheServiceModel> AlterarAsync(Jogo jogo, IEnumerable<int> idsGeneros)
     {
         var existente = await _repositorio.Jogo.BuscarPorIdAsync(jogo.Id);
         if (existente is null)
             throw new BusinessRuleException(BusinessErrors.JOGO_NAO_ENCONTRADO);
 
         var listaGeneros = idsGeneros.Distinct().ToList();
-        await ValidarReferenciasAsync(jogo.PlataformaId, listaGeneros);
-
         jogo.Nome = jogo.Nome.Trim();
+        await ValidarReferenciasAsync(jogo, listaGeneros);
 
-        using (var transacao = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        var transactionOptions = new TransactionOptions
+        {
+            IsolationLevel = IsolationLevel.ReadCommitted,
+            Timeout = TransactionManager.DefaultTimeout,
+        };
+        using (var transacao = new TransactionScope(
+                   TransactionScopeOption.Required,
+                   transactionOptions,
+                   TransactionScopeAsyncFlowOption.Enabled))
         {
             await _repositorio.Jogo.AlterarAsync(jogo);
             await _repositorio.JogoGenero.RemoverPorJogoAsync(jogo.Id);
             await _repositorio.JogoGenero.InserirAsync(jogo.Id, listaGeneros);
             transacao.Complete();
         }
+
+        return await BuscarPorIdAsync(jogo.Id);
     }
 
     public async Task DesativarAsync(int id)
@@ -90,14 +108,21 @@ public class JogoService : IJogoService
         if (existente is null)
             throw new BusinessRuleException(BusinessErrors.JOGO_NAO_ENCONTRADO);
 
-        await _repositorio.Jogo.ExcluirAsync(id);
+        await _repositorio.Jogo.DesativarAsync(id);
     }
 
-    private async Task ValidarReferenciasAsync(int plataformaId, List<int> idsGeneros)
+    private async Task ValidarReferenciasAsync(Jogo jogo, List<int> idsGeneros)
     {
-        var plataforma = await _repositorio.Plataforma.BuscarPorIdAsync(plataformaId);
+        var plataforma = await _repositorio.Plataforma.BuscarPorIdAsync(jogo.PlataformaId);
         if (plataforma is null)
             throw new BusinessRuleException(BusinessErrors.PLATAFORMA_NAO_ENCONTRADA);
+
+        var condicao = await _repositorio.CondicaoJogo.BuscarPorIdAsync(jogo.IdCondicaoJogo);
+        if (condicao is null)
+            throw new BusinessRuleException(BusinessErrors.CONDICAO_NAO_ENCONTRADA);
+
+        if (await _repositorio.Jogo.ExisteComNomeNaPlataformaAsync(jogo.Nome, jogo.PlataformaId, jogo.Id == 0 ? null : jogo.Id))
+            throw new BusinessRuleException(BusinessErrors.JOGO_NOME_DUPLICADO);
 
         if (idsGeneros.Count > 0)
         {
@@ -116,6 +141,8 @@ public class JogoService : IJogoService
 
         var idsJogos = jogos.Select(j => j.Id).ToList();
         var plataformas = (await _repositorio.Plataforma.ListarAsync()).ToDictionary(p => p.Id, p => p.Nome);
+        var condicoes = (await _repositorio.CondicaoJogo.ListarAsync())
+            .ToDictionary(c => c.Id, c => c.Descricao ?? string.Empty);
         var todosGeneros = (await _repositorio.Genero.ListarAsync()).ToDictionary(g => g.Id);
         var vinculos = await _repositorio.JogoGenero.ListarPorJogosAsync(idsJogos);
 
@@ -133,6 +160,7 @@ public class JogoService : IJogoService
         {
             Jogo = jogo,
             NomePlataforma = plataformas.GetValueOrDefault(jogo.PlataformaId) ?? jogo.Plataforma?.Nome ?? string.Empty,
+            DescricaoCondicao = condicoes.GetValueOrDefault(jogo.IdCondicaoJogo) ?? string.Empty,
             Generos = generosPorJogo.GetValueOrDefault(jogo.Id) ?? []
         }).ToList();
     }

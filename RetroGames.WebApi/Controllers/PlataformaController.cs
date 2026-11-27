@@ -41,4 +41,45 @@ public class PlataformaController : ControllerBase
 
         return Ok(resposta);
     }
+
+    [HttpPost]
+    public async Task<ActionResult<RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>>> Inserir(
+        InserirPlataformaRequestApiModel request)
+    {
+        var criada = await _plataformaService.InserirAsync(request.ParaModel());
+        var resposta = new RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>
+        {
+            ResponseCode = ResponseCodes.SUCESSO,
+            Data = criada.ParaResponse()
+        };
+
+        return CreatedAtAction(nameof(ListarPorId), new { id = criada.Id }, resposta);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>>> Alterar(
+        int id,
+        AlterarPlataformaRequestApiModel request)
+    {
+        var alterada = await _plataformaService.AlterarAsync(request.ParaModel(id));
+        var resposta = new RetroGamesResponseApiModel<ListarPlataformaResponseApiModel>
+        {
+            ResponseCode = ResponseCodes.SUCESSO,
+            Data = alterada.ParaResponse()
+        };
+
+        return Ok(resposta);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult<RetroGamesResponseApiModel<object>>> Excluir(int id)
+    {
+        await _plataformaService.ExcluirAsync(id);
+
+        return Ok(new RetroGamesResponseApiModel<object>
+        {
+            ResponseCode = ResponseCodes.SUCESSO,
+            Data = null
+        });
+    }
 }

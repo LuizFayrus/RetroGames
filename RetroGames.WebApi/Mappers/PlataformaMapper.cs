@@ -10,12 +10,35 @@ public static class PlataformaMapper
         return new ListarPlataformaResponseApiModel
         {
             Id = plataforma.Id,
-            Nome = plataforma.Nome
+            Nome = plataforma.Nome,
+            Fabricante = plataforma.Fabricante,
+            AnoLancamento = plataforma.AnoLancamento
         };
     }
 
     public static List<ListarPlataformaResponseApiModel> ParaResponse(this IEnumerable<Plataforma> plataformas)
     {
         return plataformas.Select(p => p.ParaResponse()).ToList();
+    }
+
+    public static Plataforma ParaModel(this InserirPlataformaRequestApiModel request)
+    {
+        return new Plataforma
+        {
+            Nome = request.Nome,
+            Fabricante = request.Fabricante,
+            AnoLancamento = request.AnoLancamento
+        };
+    }
+
+    public static Plataforma ParaModel(this AlterarPlataformaRequestApiModel request, int id)
+    {
+        return new Plataforma
+        {
+            Id = id,
+            Nome = request.Nome,
+            Fabricante = request.Fabricante,
+            AnoLancamento = request.AnoLancamento
+        };
     }
 }
