@@ -1,5 +1,6 @@
 using DotNetEnv;
 using RetroGames.WebApi.Configuration;
+using RetroGames.WebApi.Middlewares;
 
 Env.TraversePath().Load();
 
@@ -14,10 +15,15 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddRepositorios(connectionString);
 builder.Services.AddServicosDeNegocio();
 
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
