@@ -3,10 +3,12 @@ import { useState } from 'react'
 import useAutenticacao from '../hooks/useAutenticacao.js'
 import { obterMensagemErro } from '../api/erros.js'
 import { MensagemErro } from './MensagensEstado.jsx'
+import useCarrinho from '../hooks/useCarrinho.js'
 import '../App.css'
 
 function Layout() {
   const { usuario, estaAutenticado, ehAdministrador, sair } = useAutenticacao()
+  const { quantidadeTotal, erroArmazenamento } = useCarrinho()
   const navegar = useNavigate()
   const [erroSair, setErroSair] = useState('')
 
@@ -54,6 +56,20 @@ function Layout() {
               <ul className="navbar-nav align-items-md-center gap-md-2">
                 {estaAutenticado ? (
                   <>
+                    {!ehAdministrador && (
+                      <>
+                        <li className="nav-item">
+                          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/carrinho">
+                            Carrinho ({quantidadeTotal})
+                          </NavLink>
+                        </li>
+                        <li className="nav-item">
+                          <NavLink className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`} to="/pedidos">
+                            Meus pedidos
+                          </NavLink>
+                        </li>
+                      </>
+                    )}
                     {ehAdministrador && (
                       <li className="nav-item dropdown">
                         <button
@@ -83,9 +99,17 @@ function Layout() {
                     </li>
                   </>
                 ) : (
-                  <li className="nav-item">
-                    <NavLink className="nav-link" to="/login">Entrar</NavLink>
-                  </li>
+                  <>
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/login">Entrar</NavLink>
+                    </li>
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/cadastro">Criar conta</NavLink>
+                    </li>
+                    <li className="nav-item">
+                      <NavLink className="nav-link" to="/carrinho">Carrinho ({quantidadeTotal})</NavLink>
+                    </li>
+                  </>
                 )}
               </ul>
             </div>
@@ -95,6 +119,9 @@ function Layout() {
 
       <main className="container flex-grow-1 py-4">
         {erroSair && <MensagemErro mensagem={erroSair} />}
+        {erroArmazenamento && (
+          <div className="alert alert-warning" role="alert">{erroArmazenamento}</div>
+        )}
         <Outlet />
       </main>
 

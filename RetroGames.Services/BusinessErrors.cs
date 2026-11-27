@@ -25,5 +25,23 @@ public static class BusinessErrors
         new(105, "Gênero não encontrado.", HttpStatusCode.NotFound);
 
     public static readonly BusinessError JOGO_NOME_DUPLICADO =
-        new(106, "Já existe um jogo com este nome nesta plataforma.", HttpStatusCode.Conflict);
+        new(114, "Já existe um jogo com este nome nesta plataforma.", HttpStatusCode.Conflict);
+
+    public static readonly BusinessError EMAIL_JA_CADASTRADO =
+        new(106, "Já existe uma conta com este e-mail.", HttpStatusCode.Conflict);
+
+    public static readonly BusinessError PEDIDO_NAO_ENCONTRADO =
+        new(109, "Pedido não encontrado.", HttpStatusCode.NotFound);
+
+    public static readonly BusinessError JOGO_INDISPONIVEL =
+        new(110, "Um ou mais jogos não estão disponíveis para venda.", HttpStatusCode.BadRequest);
+
+    public static readonly BusinessError ESTOQUE_INSUFICIENTE =
+        new(111, "Estoque insuficiente.", HttpStatusCode.Conflict);
+
+    public static readonly BusinessError PEDIDO_INVALIDO =
+        new(3, "O pedido deve conter ao menos um jogo e quantidades entre 1 e 10.", HttpStatusCode.BadRequest);
+
+    public static readonly BusinessError NAO_AUTENTICADO =
+        new(4, "É necessário fazer login para acessar este recurso.", HttpStatusCode.Unauthorized);
 }

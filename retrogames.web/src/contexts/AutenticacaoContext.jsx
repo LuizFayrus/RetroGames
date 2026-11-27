@@ -68,6 +68,11 @@ export function AutenticacaoProvider({ children }) {
     return usuarioAutenticado
   }, [])
 
+  const definirUsuario = useCallback((usuarioAutenticado) => {
+    setUsuario(usuarioAutenticado)
+    setErroSessao('')
+  }, [])
+
   const sair = useCallback(async () => {
     await autenticacaoApi.sair()
     setUsuario(null)
@@ -81,9 +86,10 @@ export function AutenticacaoProvider({ children }) {
     estaAutenticado: Boolean(usuario),
     ehAdministrador: usuario?.perfil === 'Administrador',
     entrar,
+    definirUsuario,
     sair,
     atualizarUsuarioAtual,
-  }), [usuario, carregando, erroSessao, entrar, sair, atualizarUsuarioAtual])
+  }), [usuario, carregando, erroSessao, entrar, definirUsuario, sair, atualizarUsuarioAtual])
 
   return (
     <AutenticacaoContext.Provider value={valor}>

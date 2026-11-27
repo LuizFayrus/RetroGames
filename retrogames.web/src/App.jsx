@@ -8,6 +8,9 @@ import Login from './pages/Login/Login.jsx'
 import Plataformas from './pages/Auxiliares/Plataformas.jsx'
 import Jogos from './pages/Administracao/Jogos.jsx'
 import FormularioJogo from './pages/Administracao/FormularioJogo.jsx'
+import CadastroCliente from './pages/Cliente/CadastroCliente.jsx'
+import Carrinho from './pages/Cliente/Carrinho.jsx'
+import MeusPedidos from './pages/Cliente/MeusPedidos.jsx'
 
 function App() {
   return (
@@ -16,6 +19,11 @@ function App() {
         <Route path="/" element={<Catalogo />} />
         <Route path="/jogos/:id" element={<DetalheJogo />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/cadastro" element={<CadastroCliente />} />
+        <Route path="/carrinho" element={<Carrinho />} />
+        <Route element={<RotaProtegida />}>
+          <Route path="/pedidos" element={<MeusPedidos />} />
+        </Route>
         <Route element={<RotaProtegida somenteAdministrador />}>
           <Route path="/admin" element={<Navigate to="/admin/jogos" replace />} />
           <Route path="/admin/jogos" element={<Jogos />} />

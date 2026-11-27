@@ -145,4 +145,19 @@ public class JogoRepository : RepositoryBase, IJogoRepository
 
         await ExecutarGravacaoAsync(comando);
     }
+
+    public async Task<int> DebitarEstoqueAsync(int id, int quantidade)
+    {
+        using var conexao = await AbrirConexaoAsync();
+        using var comando = CriarComando(conexao, @"
+            UPDATE tb_jogo
+            SET qt_estoque = qt_estoque - @quantidade
+            WHERE co_seq_jogo = @id
+              AND st_ativo = TRUE
+              AND qt_estoque >= @quantidade;");
+        AdicionarParametro(comando, "@id", id);
+        AdicionarParametro(comando, "@quantidade", quantidade);
+
+        return await ExecutarGravacaoAsync(comando);
+    }
 }

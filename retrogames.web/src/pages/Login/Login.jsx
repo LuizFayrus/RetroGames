@@ -64,6 +64,8 @@ function Login() {
         </button>
       </form>
       <p className="mt-3 text-center">
+        Ainda não tem conta? <Link to="/cadastro">Cadastre-se</Link>
+        <br />
         <Link to="/">Voltar ao catálogo</Link>
       </p>
     </section>

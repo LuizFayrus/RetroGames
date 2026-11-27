@@ -64,6 +64,11 @@ export const condicaoJogoApi = {
 }
 
 export const autenticacaoApi = {
+  async cadastrar(dados) {
+    const resposta = await api.post('/Autenticacao/cadastrar', dados)
+    return resposta.data.data
+  },
+
   async entrar(credenciais) {
     const resposta = await api.post('/Autenticacao/login', credenciais)
     return resposta.data.data
@@ -76,6 +81,18 @@ export const autenticacaoApi = {
 
   async usuarioAtual() {
     const resposta = await api.get('/Autenticacao/eu')
+    return resposta.data.data
+  },
+}
+
+export const pedidoApi = {
+  async finalizar(pedido) {
+    const resposta = await api.post('/Pedido', pedido)
+    return resposta.data.data
+  },
+
+  async meus(config = {}) {
+    const resposta = await api.get('/Pedido/meus', config)
     return resposta.data.data
   },
 }

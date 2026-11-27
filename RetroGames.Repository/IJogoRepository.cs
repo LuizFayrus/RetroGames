@@ -10,4 +10,5 @@ public interface IJogoRepository
     Task<int> InserirAsync(Jogo jogo);
     Task AlterarAsync(Jogo jogo);
     Task DesativarAsync(int id);
+    Task<int> DebitarEstoqueAsync(int id, int quantidade);
 }

@@ -37,19 +37,27 @@ public class UsuarioRepository : RepositoryBase, IUsuarioRepository
         return Convert.ToInt64(resultado) > 0;
     }
 
-    public async Task InserirAsync(Usuario usuario)
+    public async Task<int> InserirAsync(Usuario usuario)
     {
         using var conexao = await AbrirConexaoAsync();
         using var comando = CriarComando(conexao, @"
             INSERT INTO tb_usuario (co_perfil, no_usuario, ds_email, ds_senha_hash, st_ativo)
-            VALUES (@idPerfil, @nome, @email, @senhaHash, @ativo);");
+            VALUES (@idPerfil, @nome, @email, @senhaHash, @ativo);
+            SELECT LAST_INSERT_ID();");
         AdicionarParametro(comando, "@idPerfil", usuario.IdPerfil);
         AdicionarParametro(comando, "@nome", usuario.Nome);
         AdicionarParametro(comando, "@email", usuario.Email);
         AdicionarParametro(comando, "@senhaHash", usuario.SenhaHash);
         AdicionarParametro(comando, "@ativo", usuario.Ativo);
 
-        await ExecutarGravacaoAsync(comando);
+        try
+        {
+            return Convert.ToInt32(await comando.ExecuteScalarAsync());
+        }
+        catch (MySqlException ex) when (ex.Number == 1062)
+        {
+            throw new RegistroDuplicadoException("Já existe um usuário cadastrado com este e-mail.", ex);
+        }
     }
 
     private static Usuario MapearUsuario(MySqlDataReader leitor)

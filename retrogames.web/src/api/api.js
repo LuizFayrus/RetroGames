@@ -5,6 +5,29 @@ const api = axios.create({
   withCredentials: true,
 })
 
+let tokenCsrf
+let carregamentoTokenCsrf
+
+api.interceptors.request.use(async (config) => {
+  const metodo = config.method?.toLowerCase()
+  if (!['post', 'put', 'patch', 'delete'].includes(metodo)) return config
+
+  if (!tokenCsrf) {
+    carregamentoTokenCsrf ??= api.get('/Autenticacao/csrf')
+      .then((resposta) => {
+        tokenCsrf = resposta.data.data
+        return tokenCsrf
+      })
+      .finally(() => {
+        carregamentoTokenCsrf = undefined
+      })
+    await carregamentoTokenCsrf
+  }
+
+  config.headers.set('X-XSRF-TOKEN', tokenCsrf)
+  return config
+})
+
 api.interceptors.response.use(
   (resposta) => resposta,
   (erro) => {

@@ -40,6 +40,33 @@ public class UsuarioService : IUsuarioService
         }
     }
 
+    public async Task<Usuario> CadastrarClienteAsync(string nome, string email, string senha)
+    {
+        var emailNormalizado = email.Trim();
+        var usuarioExistente = await _repositorio.Usuario.BuscarPorEmailAsync(emailNormalizado);
+        if (usuarioExistente is not null)
+            throw new BusinessRuleException(BusinessErrors.EMAIL_JA_CADASTRADO);
+
+        var cliente = new Usuario
+        {
+            IdPerfil = PerfilIds.Cliente,
+            Nome = nome.Trim(),
+            Email = emailNormalizado,
+            Ativo = true
+        };
+        cliente.SenhaHash = _passwordHasher.HashPassword(cliente, senha);
+
+        try
+        {
+            cliente.Id = await _repositorio.Usuario.InserirAsync(cliente);
+            return cliente;
+        }
+        catch (RegistroDuplicadoException)
+        {
+            throw new BusinessRuleException(BusinessErrors.EMAIL_JA_CADASTRADO);
+        }
+    }
+
     public async Task GarantirAdministradorInicialAsync(string? email, string? senha)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senha))

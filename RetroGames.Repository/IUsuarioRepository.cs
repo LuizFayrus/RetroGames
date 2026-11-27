@@ -6,5 +6,5 @@ public interface IUsuarioRepository
 {
     Task<Usuario?> BuscarPorEmailAsync(string email);
     Task<bool> ExisteAdministradorAsync();
-    Task InserirAsync(Usuario usuario);
+    Task<int> InserirAsync(Usuario usuario);
 }
